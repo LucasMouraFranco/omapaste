@@ -597,6 +597,15 @@ Item {
     return History.DEFAULT_PINBOARD
   }
 
+  function togglePinWithImageGuard(row, target) {
+    var imgPath = (row && row.entryType === "image" && row.path) ? String(row.path) : ""
+    if (imgPath && !root.pinPickerOpen)
+      root.writePickerGuardSync(imgPath)
+    root.commitHistory(History.togglePinEntry(root.history, row.historyIndex, target, Date.now() / 1000), "boards")
+    if (imgPath && !root.pinPickerOpen)
+      root.flushHistoryDb(imgPath)
+  }
+
   function togglePinForDisplayIndex(displayIdx, forcePicker) {
     if (displayIdx < 0 || displayIdx >= displayModel.count)
       return
@@ -605,7 +614,7 @@ Item {
       return
     root.selectedIndex = displayIdx
     if (root.activeBoard !== "" && !forcePicker) {
-      root.commitHistory(History.togglePinEntry(root.history, row.historyIndex, root.activeBoard, Date.now() / 1000), "boards")
+      root.togglePinWithImageGuard(row, root.activeBoard)
       root.rebuildDisplay()
       if (root.searchOpen)
         Qt.callLater(function () { searchField.forceActiveFocus() })
@@ -640,7 +649,7 @@ Item {
       return
     }
     var target = root.pinTargetBoard()
-    root.commitHistory(History.togglePinEntry(root.history, row.historyIndex, target, Date.now() / 1000), "boards")
+    root.togglePinWithImageGuard(row, target)
     root.lastPinTarget = target
     root.rebuildDisplay()
     if (root.searchOpen)
@@ -656,7 +665,7 @@ Item {
     if (!row)
       return
     var target = root.activeBoard !== "" ? root.activeBoard : root.pinTargetBoard()
-    root.commitHistory(History.togglePinEntry(root.history, row.historyIndex, target, Date.now() / 1000), "boards")
+    root.togglePinWithImageGuard(row, target)
     if (root.activeBoard === "")
       root.lastPinTarget = target
     root.rebuildDisplay()
